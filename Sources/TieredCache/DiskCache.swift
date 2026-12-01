@@ -66,7 +66,10 @@ public actor DiskCache {
         let url = path(key, category)
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: url.path) {
-            _ = try fm.replaceItemAt(url, withItemAt: source)
+            // 用源文件的元数据替换,避免 creationDate 沿用被替换文件的旧值,
+            // 否则新写入的文件会立刻被判过期(见 fileURL(for:) 的过期判断)。
+            _ = try fm.replaceItemAt(url, withItemAt: source,
+                                     backupItemName: nil, options: .usingNewMetadataOnly)
         } else {
             try fm.moveItem(at: source, to: url)
         }

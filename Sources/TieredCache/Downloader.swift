@@ -23,6 +23,10 @@ actor Downloader {
     }
 
     func download(_ url: URL, key: CacheKey, category: CacheCategory, disk: DiskCache) async throws -> URL {
+        // 先查磁盘,关掉"查盘未命中 -> 他人已完成下载 -> 又新建任务重复下载"的竞态窗口。
+        // inflight 的查找与插入是 actor 内一个同步步骤完成的,此处 await 不会破坏并发去重。
+        if let hit = await disk.fileURL(for: key, category: category) { return hit }
+
         let id = "\(category.name)/\(key.fileName)"
         let waiter = UUID()
 
